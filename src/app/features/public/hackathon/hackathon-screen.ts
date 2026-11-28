@@ -13,10 +13,10 @@ import { ActivatedRoute } from '@angular/router';
 import { HAIR, INK, SHIRT, SKIN } from '../raffle/components/raffle-world/raffle-world';
 
 /** Lienzo lógico: se dibuja en "píxeles" de 480×270 y se agranda por un factor entero. */
-const W = 480;
-const H = 270;
+export const W = 480;
+export const H = 270;
 /** Dónde termina la pared y empieza el piso. */
-const FLOOR = 150;
+export const FLOOR = 150;
 /** Cada cuánto cambia el escenario y el chiste, en segundos. */
 const SCENE_S = 45;
 const JOKE_S = 14;
@@ -76,14 +76,14 @@ export function formatClock(ms: number): string {
 }
 
 /** Pseudoazar estable: el mismo número da siempre el mismo detalle (libros, ventanas, luces). */
-const rnd = (n: number): number => {
+export const rnd = (n: number): number => {
   const s = Math.sin(n * 127.1) * 43758.5453;
   return s - Math.floor(s);
 };
 
-type Ctx = CanvasRenderingContext2D;
+export type Ctx = CanvasRenderingContext2D;
 
-const rect = (ctx: Ctx, x: number, y: number, w: number, h: number, color: string): void => {
+export const rect = (ctx: Ctx, x: number, y: number, w: number, h: number, color: string): void => {
   ctx.fillStyle = color;
   ctx.fillRect(x, y, w, h);
 };
@@ -135,7 +135,7 @@ function drawSprite(ctx: Ctx, s: Sprite, x: number, y: number, u: number): void 
   });
 }
 
-const pick = <T>(list: readonly T[], r: number): T => list[Math.floor(r * list.length)];
+export const pick = <T>(list: readonly T[], r: number): T => list[Math.floor(r * list.length)];
 
 /** Estrellas que titilan dentro de un rectángulo. */
 function stars(
@@ -324,7 +324,7 @@ function servers(ctx: Ctx, t: number): void {
   rect(ctx, rx + 4, 154, 2, 1, Math.floor(t * 2) % 2 ? '#EA4335' : '#555');
 }
 
-function rooftop(ctx: Ctx, t: number): void {
+export function rooftop(ctx: Ctx, t: number): void {
   const sky = ctx.createLinearGradient(0, 0, 0, FLOOR);
   sky.addColorStop(0, '#0b1026');
   sky.addColorStop(1, '#4a3474');
@@ -437,7 +437,7 @@ function props(ctx: Ctx, t: number): void {
   plant(ctx, 12, 228);
 }
 
-const TOPS = [
+export const TOPS = [
   ...SHIRT,
   '#2b2b33',
   '#f1f1f1',
@@ -447,7 +447,7 @@ const TOPS = [
   '#ff8a3d',
   '#5a6b3a',
 ];
-const HAIRS = [...HAIR, '#9a9a9a', '#e36fa8', '#3f6fd1', '#e8e2d0'];
+export const HAIRS = [...HAIR, '#9a9a9a', '#e36fa8', '#3f6fd1', '#e8e2d0'];
 const CAPS = ['#EA4335', '#4285F4', '#22252e', '#34A853', '#f1f1f1'];
 const HIJABS = ['#7B4EA3', '#1f9e9e', '#e8e2d0', '#e36fa8', '#27324F'];
 const LIDS = ['#c9ced6', '#2b2b33', '#e8e2d0'];
