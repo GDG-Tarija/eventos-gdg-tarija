@@ -6,11 +6,11 @@ import { describe, expect, it, vi } from 'vitest';
 import { AuthService } from '../../../core/auth/services/auth.service';
 import { SUPABASE } from '../../../core/supabase/supabase.client';
 import { PublicEventsService } from '../events/data/public-events.service';
-import { RaffleService } from './data/raffle.service';
+import { MyTickets, RaffleService } from './data/raffle.service';
 import { RaffleTickets } from './raffle-tickets';
 
-/** Abre la página como alguien del back-office: puede dar tickets pero no tiene inscripción propia. */
-async function open(role: string): Promise<HTMLElement> {
+/** Abre la página; por defecto como alguien del back-office: puede dar tickets pero no tiene inscripción propia. */
+async function open(role: string, mine: Partial<MyTickets> = {}): Promise<HTMLElement> {
   TestBed.configureTestingModule({
     providers: [
       provideRouter([{ path: 'e/:slug/tickets', component: RaffleTickets }]),
@@ -30,6 +30,7 @@ async function open(role: string): Promise<HTMLElement> {
             net_count: 0,
             net_cap: 5,
             tickets: [],
+            ...mine,
           }),
           activities: async () => [],
           myRole: async () => role,
@@ -73,5 +74,20 @@ describe('Mis tickets del sorteo, sin inscripción propia', () => {
     await vi.waitFor(() => expect(page.textContent).toContain('todavía no tiene actividades'));
     expect(button(page, 'Networking')).toBeUndefined();
     expect(button(page, 'Abrir cámara')?.disabled).toBe(true);
+  });
+});
+
+describe('Mis tickets del sorteo, con un rol que no es asistente', () => {
+  it('la comunidad aliada ve la pantalla sin check-in y sabe que los tickets son solo para asistentes', async () => {
+    const page = await open('', {
+      registration_id: 'reg',
+      event_role: 'PARTNER',
+      can_award: false,
+    });
+    await vi.waitFor(() => expect(page.textContent).toContain('Estás como comunidad aliada'));
+    expect(page.textContent).toContain('solo para asistentes');
+    expect(page.textContent).not.toContain('Haz check-in');
+    expect(page.textContent).not.toContain('Tus tickets');
+    expect(page.textContent).not.toContain('los dos suman');
   });
 });

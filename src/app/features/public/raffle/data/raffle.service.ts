@@ -98,7 +98,7 @@ export interface PoolRow {
 
 /**
  * Espejo de raffle_tickets/draw_raffle solo para mostrar el grupo y las chances en pantalla: el ganador
- * lo elige siempre el servidor. Entra quien está CONFIRMED, como Asistente o Comunidad aliada, con cuenta,
+ * lo elige siempre el servidor. Entra quien está CONFIRMED, como Asistente, con cuenta,
  * check-in y sin premio;
  * cuentan las actividades que existen y el networking con inscripciones de este evento.
  */
@@ -148,13 +148,23 @@ export function extractQrCode(text: string): string | null {
   return text.match(QR_LINK)?.[1].toLowerCase() ?? null;
 }
 
+const ONLY_ATTENDEES = 'los tickets de participación son solo para asistentes.';
+
+/** Sin inscripción confirmada (también alguien del back-office que solo mira): no suma QRs ni networking. */
+const NOT_REGISTERED: ScanMessage = {
+  tone: 'error',
+  text: `No tienes una inscripción confirmada en este evento: ${ONLY_ATTENDEES}`,
+};
+
 /** Lo que ve quien escaneó un QR del sorteo. `inRaffle`: si su rol participa del sorteo. */
 export function claimMessage(r: ClaimResult, inRaffle = true): ScanMessage {
+  // Antes que el check-in: a staff, comunidades aliadas y demás roles no se les pide algo que igual no les sumaría.
+  if (!inRaffle && r.status !== 'invalid' && r.status !== 'not_registered') {
+    return { tone: 'error', text: `Con tu rol no se suma este ticket: ${ONLY_ATTENDEES}` };
+  }
   switch (r.status) {
     case 'ok':
-      return inRaffle
-        ? { tone: 'ok', text: `¡+1 ticket! ${r.name}` }
-        : { tone: 'warn', text: `Registramos ${r.name}, pero con tu rol no participas del sorteo.` };
+      return { tone: 'ok', text: `¡+1 ticket! ${r.name}` };
     case 'already':
       return { tone: 'warn', text: `Ya sumaste el ticket de ${r.name}.` };
     case 'not_checked_in':
@@ -163,10 +173,7 @@ export function claimMessage(r: ClaimResult, inRaffle = true): ScanMessage {
         text: 'Primero haz check-in en la entrada y después vuelve a escanear este QR.',
       };
     case 'not_registered':
-      return {
-        tone: 'error',
-        text: 'Necesitas una inscripción confirmada en este evento para sumar tickets.',
-      };
+      return NOT_REGISTERED;
     default:
       return { tone: 'error', text: 'Este QR ya no está activo o no es de este evento.' };
   }
@@ -211,10 +218,7 @@ export function scanMessage(r: ScanResult, activity: boolean, inRaffle = true): 
             text: 'Para sumar networking, los dos deben haber hecho check-in en la entrada.',
           };
     case 'not_registered':
-      return {
-        tone: 'error',
-        text: 'Necesitas una inscripción confirmada en este evento para hacer networking.',
-      };
+      return NOT_REGISTERED;
     case 'forbidden':
       return {
         tone: 'error',

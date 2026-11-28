@@ -32,12 +32,13 @@ const NOTE: Record<ScanMessage['tone'], string> = {
   error: 'border-google-red/30 bg-google-red-light/40',
 };
 
-/** Roles que no entran al sorteo (los que sí, como Comunidad aliada, ven sus tickets). */
+/** Roles que no entran al sorteo: los tickets son solo para asistentes. */
 const ROLE: Record<string, string> = {
   SPEAKER: 'speaker',
   SPONSOR: 'sponsor',
   STAFF: 'staff',
   MENTOR: 'mentor',
+  PARTNER: 'comunidad aliada',
 };
 
 @Component({
@@ -139,8 +140,8 @@ const ROLE: Record<string, string> = {
               <div class="gdg-card border border-black/5 p-5 sm:p-6 space-y-3">
                 @if (roleLabel()) {
                   <p class="m-0 text-sm text-text-primary">
-                    Estás como {{ roleLabel() }}: no participas del sorteo, pero puedes dar tickets
-                    a los asistentes.
+                    Estás como {{ roleLabel() }}: los tickets de participación son solo para
+                    asistentes, así que no entras al sorteo. Sí puedes dar tickets a los asistentes.
                   </p>
                 } @else if (d.checked_in) {
                   <p class="m-0 flex items-baseline gap-2">
@@ -182,6 +183,8 @@ const ROLE: Record<string, string> = {
                     @if (d.registration_id) {
                       También puedes hacer networking.
                     }
+                  } @else if (roleLabel()) {
+                    Escanea el QR de un asistente para darle 1 ticket de networking.
                   } @else if (d.net_count >= d.net_cap) {
                     Ya sumaste tus {{ d.net_cap }} tickets de networking. Si escaneas a alguien
                     nuevo, igual le suma a esa persona.
@@ -189,7 +192,7 @@ const ROLE: Record<string, string> = {
                     Escanea el QR de otra persona del evento: los dos suman 1 ticket (hasta
                     {{ d.net_cap }} por persona).
                   }
-                  @if (d.registration_id) {
+                  @if (isRaffleRole(d.event_role)) {
                     Aquí también se escanean los QR de las mesas de la feria.
                   }
                 </p>

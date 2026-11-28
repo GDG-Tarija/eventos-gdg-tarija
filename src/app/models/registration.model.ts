@@ -14,9 +14,9 @@ export function eventRoleLabel(role: string | null | undefined): string {
   return EVENT_ROLE_LABELS[(role ?? '') as EventRole] ?? 'Asistente';
 }
 
-/** Roles que entran al sorteo. Espejo de draw_raffle (back-office, migración 20261127015203). */
+/** Solo los asistentes entran al sorteo. Espejo de draw_raffle (back-office, migración 20261128142320). */
 export function isRaffleRole(role: string | null | undefined): boolean {
-  return role === 'ATTENDEE' || role === 'PARTNER';
+  return role === 'ATTENDEE';
 }
 export type RegistrationStatus = 'CONFIRMED' | 'PENDING' | 'CANCELLED';
 
