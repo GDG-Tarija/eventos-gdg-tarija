@@ -96,6 +96,14 @@ function fitText(ctx: Ctx, text: string, x: number, y: number, max: number, size
     <canvas #canvas aria-hidden="true"></canvas>
     <button
       type="button"
+      class="edit fs"
+      aria-label="Pantalla completa"
+      (click)="toggleFullscreen()"
+    >
+      <span class="material-symbols-rounded" aria-hidden="true">fullscreen</span>
+    </button>
+    <button
+      type="button"
       class="edit"
       aria-label="Editar nombres de los equipos"
       [attr.aria-expanded]="editing()"
@@ -159,6 +167,17 @@ function fitText(ctx: Ctx, text: string, x: number, y: number, max: number, size
       }
     }
 
+    .fs {
+      right: 4.5rem;
+    }
+
+    :host:fullscreen {
+      .edit,
+      .panel {
+        display: none;
+      }
+    }
+
     .panel {
       position: absolute;
       top: 4.5rem;
@@ -202,6 +221,7 @@ export class HackathonPodium implements OnDestroy {
   private readonly route = inject(ActivatedRoute).snapshot;
   /** Nombre del equipo de cada puesto: `?p1=...&p2=...&p3=...`. */
   private readonly router = inject(Router);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly places = [1, 2, 3];
   protected readonly editing = signal(false);
   /** Lo que se escribió en cada puesto (vacío = nombre por defecto). */
@@ -227,6 +247,15 @@ export class HackathonPodium implements OnDestroy {
   ngOnDestroy(): void {
     cancelAnimationFrame(this.frame);
     this.observer?.disconnect();
+  }
+
+  protected async toggleFullscreen(): Promise<void> {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await this.host.nativeElement.requestFullscreen();
+    } catch (e) {
+      console.error('[Podio] fullscreen failed:', e);
+    }
   }
 
   private name(rank: number): string {
