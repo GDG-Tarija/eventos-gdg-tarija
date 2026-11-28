@@ -38,8 +38,8 @@ function drawWinner(
   t: number,
   long: boolean,
   crown: boolean,
+  u = 3,
 ): void {
-  const u = 3;
   const px = (dx: number, dy: number, w: number, h: number, color: string): void =>
     rect(ctx, x + dx * u, y + dy * u, w * u, h * u, color);
   const skin = pick(SKIN, rnd(n + 0.1));
@@ -116,16 +116,15 @@ function fitText(ctx: Ctx, text: string, x: number, y: number, max: number, size
 })
 export class HackathonPodium implements OnDestroy {
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
-  private readonly names = (() => {
-    const q = inject(ActivatedRoute).snapshot.queryParamMap;
-    return [1, 2, 3].map((n) => {
-      const list = (q.get(`p${n}`) ?? '')
-        .split(',')
-        .map((x) => x.trim().slice(0, 30))
-        .filter(Boolean);
-      return list.length ? list.slice(0, 3) : [`Equipo ${n}`];
-    });
-  })();
+  private readonly route = inject(ActivatedRoute).snapshot;
+  /** Nombre del equipo de cada puesto: `?p1=...&p2=...&p3=...`. */
+  private readonly names = [1, 2, 3].map(
+    (n) => this.route.queryParamMap.get(`p${n}`)?.trim().slice(0, 40) || `Equipo ${n}`,
+  );
+  /** Con `/podio/:puesto` (1 a 3) se muestra solo la lámina de ese puesto; sin él, el podio completo. */
+  private readonly puesto = ((n) => (n >= 1 && n <= 3 ? n - 1 : null))(
+    Number(this.route.paramMap.get('puesto')),
+  );
   private readonly still =
     globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
   private ctx: Ctx | null = null;
@@ -188,6 +187,7 @@ export class HackathonPodium implements OnDestroy {
 
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'center';
+    if (this.puesto !== null) return this.renderSlide(ctx, t, this.puesto);
     ctx.fillStyle = '#fff';
     ctx.font = FONT(16);
     ctx.fillText('TOP 3', W / 2, 22);
@@ -210,19 +210,38 @@ export class HackathonPodium implements OnDestroy {
       rect(ctx, left, top, STEP_W, 3, '#4a5aa8');
       rect(ctx, left, top, 2, step.h, '#1d2548');
       // La lámina del nombre y la medalla con el puesto.
-      const names = this.names[step.rank];
-      const slot = (STEP_W - 8) / names.length;
-      names.forEach((name, i) => {
-        const cx = left + 4 + slot * i;
-        rect(ctx, cx + 1, top + 8, slot - 2, 16, '#f5f5f5');
-        rect(ctx, cx + 1, top + 22, slot - 2, 2, step.medal);
-        ctx.fillStyle = INK;
-        fitText(ctx, name, cx + slot / 2, top + 15, slot - 8, names.length > 1 ? 8 : 10);
-      });
+      rect(ctx, left + 6, top + 8, STEP_W - 12, 16, '#f5f5f5');
+      rect(ctx, left + 6, top + 22, STEP_W - 12, 2, step.medal);
+      ctx.fillStyle = INK;
+      fitText(ctx, this.names[step.rank], step.x, top + 15, STEP_W - 20, 10);
       ctx.fillStyle = step.medal;
       ctx.font = FONT(14);
       if (step.h > 38) ctx.fillText(String(step.rank + 1), step.x, top + 36);
     }
     rect(ctx, 0, BASE, W, H - BASE, '#0f1328');
+  }
+
+  /** Lámina de un solo puesto: el equipo ganador celebrando, con su nombre en grande. */
+  private renderSlide(ctx: Ctx, t: number, rank: number): void {
+    const { medal } = STEPS.find((s) => s.rank === rank) ?? STEPS[0];
+    ctx.fillStyle = medal;
+    ctx.font = FONT(22);
+    ctx.fillText(['1ER LUGAR', '2DO LUGAR', '3ER LUGAR'][rank], W / 2, 36);
+    rect(ctx, 40, 70, W - 80, 44, '#f5f5f5');
+    rect(ctx, 40, 110, W - 80, 4, medal);
+    ctx.fillStyle = INK;
+    fitText(ctx, this.names[rank], W / 2, 90, W - 100, 30);
+    TEAMS[rank].forEach((long, slot) =>
+      drawWinner(
+        ctx,
+        W / 2 + (slot - 1) * 70,
+        252,
+        rank * 3 + slot + 3,
+        t + slot,
+        long,
+        slot === 1 && rank === 0,
+        5,
+      ),
+    );
   }
 }
