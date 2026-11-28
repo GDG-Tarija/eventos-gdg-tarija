@@ -26,6 +26,8 @@ const TEAMS = [
   [true, false, false],
 ];
 const BASE = 252;
+/** Los tres tonos más claros: tez mestiza, sin los más morenos. */
+const LIGHT_SKIN = SKIN.slice(0, 3);
 const CONFETTI = ['#4285F4', '#EA4335', '#FBBC05', '#34A853', '#fff'];
 const FONT = (px: number): string => `${px}px "Pixelify Sans", system-ui, sans-serif`;
 
@@ -42,7 +44,7 @@ function drawWinner(
 ): void {
   const px = (dx: number, dy: number, w: number, h: number, color: string): void =>
     rect(ctx, x + dx * u, y + dy * u, w * u, h * u, color);
-  const skin = pick(SKIN, rnd(n + 0.1));
+  const skin = pick(LIGHT_SKIN, rnd(n + 0.1));
   const hair = pick([...HAIR, ...HAIRS], rnd(n + 0.2));
   const top = pick(TOPS, rnd(n + 0.3));
   const wave = Math.floor(t * 4 + n) % 2;
