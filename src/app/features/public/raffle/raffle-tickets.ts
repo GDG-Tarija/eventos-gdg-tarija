@@ -197,7 +197,7 @@ const ROLE: Record<string, string> = {
               <app-ticket-scanner
                 [eventId]="eventId()"
                 [canAward]="d.can_award"
-                [canNetwork]="!!d.registration_id"
+                [canNetwork]="!!d.registration_id || superadmin()"
                 [inRaffle]="isRaffleRole(d.event_role)"
                 (scanned)="refresh()"
               />
@@ -331,6 +331,8 @@ export class RaffleTickets implements OnInit {
   readonly data = signal<MyTickets | null>(null);
   readonly refreshing = signal(false);
   readonly refreshError = signal(false);
+  /** Superadmin sin inscripción: ve el modo networking para mostrarlo (el servidor igual exige inscripción). */
+  readonly superadmin = signal(false);
 
   readonly eventId = computed(() => this.event()?.id ?? '');
   readonly roleLabel = computed(() => ROLE[this.data()?.event_role ?? ''] ?? null);
@@ -362,6 +364,11 @@ export class RaffleTickets implements OnInit {
       // El link no se limpia de la barra: si faltaba el check-in, basta recargar después de hacerlo.
       if (this.qrCode) this.claim ??= await this.ticketsService.claim(event.id, this.qrCode);
       const data = await this.ticketsService.myTickets(event.id);
+      // Antes de pintar: el escáner elige su modo inicial con este dato.
+      if (!data.registration_id && data.can_award) {
+        const role = await this.ticketsService.myRole().catch(() => null);
+        this.superadmin.set(role === 'SUPERADMIN');
+      }
       this.data.set(data);
       if (this.claim) this.claimNote.set(claimMessage(this.claim, isRaffleRole(data.event_role)));
     } catch (e) {
