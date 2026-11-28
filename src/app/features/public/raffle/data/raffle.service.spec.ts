@@ -40,16 +40,22 @@ describe('claimMessage', () => {
     });
   });
 
-  it('a quien no participa del sorteo no le promete un ticket', () => {
-    const m = claimMessage({ status: 'ok', name: 'Feria · Flutter' }, false);
-    expect(m.tone).toBe('warn');
-    expect(m.text).not.toContain('+1');
+  it('a quien no es asistente le dice que los tickets son solo para asistentes, sin pedirle check-in', () => {
+    for (const status of ['ok', 'already', 'not_checked_in'] as const) {
+      const m = claimMessage({ status, name: 'Feria · Flutter' }, false);
+      expect(m.tone).toBe('error');
+      expect(m.text).toContain('solo para asistentes');
+      expect(m.text).not.toContain('check-in');
+    }
+    expect(claimMessage({ status: 'invalid' }, false).text).toContain('no está activo');
   });
 
   it('repetidos, sin check-in y QR apagado no suenan a éxito', () => {
     expect(claimMessage({ status: 'already', name: 'Feria' }).tone).toBe('warn');
     expect(claimMessage({ status: 'not_checked_in', name: 'Feria' }).text).toContain('check-in');
-    expect(claimMessage({ status: 'not_registered', name: 'Feria' }).tone).toBe('error');
+    expect(claimMessage({ status: 'not_registered', name: 'Feria' }, false).text).toContain(
+      'solo para asistentes',
+    );
     expect(claimMessage({ status: 'invalid' }).tone).toBe('error');
   });
 });
@@ -89,6 +95,9 @@ describe('scanMessage', () => {
     expect(scanMessage({ status: 'already', name: 'Ana' }, true).tone).toBe('warn');
     expect(scanMessage({ status: 'self' }, false).tone).toBe('warn');
     expect(scanMessage({ status: 'forbidden' }, true).tone).toBe('error');
+    expect(scanMessage({ status: 'not_registered' }, false, false).text).toContain(
+      'solo para asistentes',
+    );
     expect(scanMessage({ status: 'invalid' }, false).tone).toBe('error');
   });
 
@@ -150,15 +159,16 @@ describe('buildPool', () => {
     expect(pool.map((p) => p.registrationId)).toEqual(['ok']);
   });
 
-  it('Comunidad aliada participa del sorteo; Mentor no', () => {
+  it('solo los asistentes participan del sorteo: Comunidad aliada y Mentor no', () => {
     const pool = buildPool(
       [
         row('aliada', ['checkin'], { event_role: 'PARTNER' }),
         row('mentora', ['checkin'], { event_role: 'MENTOR' }),
+        row('asistente', ['checkin']),
       ],
       [],
       [],
     );
-    expect(pool.map((p) => p.registrationId)).toEqual(['aliada']);
+    expect(pool.map((p) => p.registrationId)).toEqual(['asistente']);
   });
 });
