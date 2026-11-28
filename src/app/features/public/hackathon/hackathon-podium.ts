@@ -5,9 +5,10 @@ import {
   OnDestroy,
   afterNextRender,
   inject,
+  signal,
   viewChild,
 } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 
 import { HAIR, INK, SKIN } from '../raffle/components/raffle-world/raffle-world';
 import { Ctx, FLOOR, H, HAIRS, TOPS, W, pick, rect, rnd, rooftop } from './hackathon-screen';
@@ -26,6 +27,8 @@ const TEAMS = [
   [true, false, false],
 ];
 const BASE = 252;
+/** Los tres tonos más claros: tez mestiza, sin los más morenos. */
+const LIGHT_SKIN = SKIN.slice(0, 3);
 const CONFETTI = ['#4285F4', '#EA4335', '#FBBC05', '#34A853', '#fff'];
 const FONT = (px: number): string => `${px}px "Pixelify Sans", system-ui, sans-serif`;
 
@@ -42,7 +45,7 @@ function drawWinner(
 ): void {
   const px = (dx: number, dy: number, w: number, h: number, color: string): void =>
     rect(ctx, x + dx * u, y + dy * u, w * u, h * u, color);
-  const skin = pick(SKIN, rnd(n + 0.1));
+  const skin = pick(LIGHT_SKIN, rnd(n + 0.1));
   const hair = pick([...HAIR, ...HAIRS], rnd(n + 0.2));
   const top = pick(TOPS, rnd(n + 0.3));
   const wave = Math.floor(t * 4 + n) % 2;
@@ -89,7 +92,44 @@ function fitText(ctx: Ctx, text: string, x: number, y: number, max: number, size
   selector: 'app-hackathon-podium',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<canvas #canvas aria-hidden="true"></canvas>`,
+  template: `
+    <canvas #canvas aria-hidden="true"></canvas>
+    <button
+      type="button"
+      class="edit fs"
+      aria-label="Pantalla completa"
+      (click)="toggleFullscreen()"
+    >
+      <span class="material-symbols-rounded" aria-hidden="true">fullscreen</span>
+    </button>
+    <button
+      type="button"
+      class="edit"
+      aria-label="Editar nombres de los equipos"
+      [attr.aria-expanded]="editing()"
+      (click)="editing.set(!editing())"
+    >
+      <span class="material-symbols-rounded" aria-hidden="true">{{
+        editing() ? 'close' : 'edit'
+      }}</span>
+    </button>
+    @if (editing()) {
+      <form class="panel" (submit)="$event.preventDefault()">
+        @for (place of places; track place) {
+          <label>
+            {{ place }}º lugar
+            <input
+              type="text"
+              maxlength="40"
+              [value]="names()[place - 1]"
+              [placeholder]="'Equipo ' + place"
+              (input)="rename(place - 1, $any($event.target).value)"
+            />
+          </label>
+        }
+      </form>
+    }
+  `,
   styles: `
     @font-face {
       font-family: 'Pixelify Sans';
@@ -106,6 +146,68 @@ function fitText(ctx: Ctx, text: string, x: number, y: number, max: number, size
       background: #000;
     }
 
+    .edit {
+      position: absolute;
+      top: 1rem;
+      right: 1rem;
+      display: grid;
+      place-items: center;
+      width: 2.75rem;
+      height: 2.75rem;
+      border: 0;
+      border-radius: 9999px;
+      background: rgb(7 11 28 / 60%);
+      color: #fff;
+      cursor: pointer;
+      opacity: 0.4;
+
+      &:hover,
+      &:focus-visible {
+        opacity: 1;
+      }
+    }
+
+    .fs {
+      right: 4.5rem;
+    }
+
+    :host:fullscreen {
+      .edit,
+      .panel {
+        display: none;
+      }
+    }
+
+    .panel {
+      position: absolute;
+      top: 4.5rem;
+      right: 1rem;
+      display: grid;
+      gap: 0.75rem;
+      width: min(20rem, calc(100% - 2rem));
+      padding: 1rem;
+      border-radius: 1.5rem;
+      background: rgb(7 11 28 / 90%);
+      color: #fff;
+      font:
+        0.875rem system-ui,
+        sans-serif;
+    }
+
+    label {
+      display: grid;
+      gap: 0.25rem;
+    }
+
+    input {
+      padding: 0.5rem 0.75rem;
+      border: 1px solid #4a5aa8;
+      border-radius: 0.75rem;
+      background: #14182b;
+      color: #fff;
+      font: inherit;
+    }
+
     canvas {
       width: 100%;
       height: 100%;
@@ -118,8 +220,13 @@ export class HackathonPodium implements OnDestroy {
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   private readonly route = inject(ActivatedRoute).snapshot;
   /** Nombre del equipo de cada puesto: `?p1=...&p2=...&p3=...`. */
-  private readonly names = [1, 2, 3].map(
-    (n) => this.route.queryParamMap.get(`p${n}`)?.trim().slice(0, 40) || `Equipo ${n}`,
+  private readonly router = inject(Router);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  protected readonly places = [1, 2, 3];
+  protected readonly editing = signal(false);
+  /** Lo que se escribió en cada puesto (vacío = nombre por defecto). */
+  protected readonly names = signal(
+    this.places.map((n) => this.route.queryParamMap.get(`p${n}`)?.trim().slice(0, 40) ?? ''),
   );
   /** Con `/podio/:puesto` (1 a 3) se muestra solo la lámina de ese puesto; sin él, el podio completo. */
   private readonly puesto = ((n) => (n >= 1 && n <= 3 ? n - 1 : null))(
@@ -140,6 +247,30 @@ export class HackathonPodium implements OnDestroy {
   ngOnDestroy(): void {
     cancelAnimationFrame(this.frame);
     this.observer?.disconnect();
+  }
+
+  protected async toggleFullscreen(): Promise<void> {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await this.host.nativeElement.requestFullscreen();
+    } catch (e) {
+      console.error('[Podio] fullscreen failed:', e);
+    }
+  }
+
+  private name(rank: number): string {
+    return this.names()[rank] || `Equipo ${rank + 1}`;
+  }
+
+  /** Guarda lo tipeado en la URL (así sobrevive a recargar) y redibuja. */
+  protected rename(rank: number, value: string): void {
+    this.names.update((all) => all.map((n, i) => (i === rank ? value.slice(0, 40) : n)));
+    void this.router.navigate([], {
+      queryParams: { [`p${rank + 1}`]: value.trim() || null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+    this.render();
   }
 
   private start(): void {
@@ -213,7 +344,7 @@ export class HackathonPodium implements OnDestroy {
       rect(ctx, left + 6, top + 8, STEP_W - 12, 16, '#f5f5f5');
       rect(ctx, left + 6, top + 22, STEP_W - 12, 2, step.medal);
       ctx.fillStyle = INK;
-      fitText(ctx, this.names[step.rank], step.x, top + 15, STEP_W - 20, 10);
+      fitText(ctx, this.name(step.rank), step.x, top + 15, STEP_W - 20, 10);
       ctx.fillStyle = step.medal;
       ctx.font = FONT(14);
       if (step.h > 38) ctx.fillText(String(step.rank + 1), step.x, top + 36);
@@ -230,7 +361,7 @@ export class HackathonPodium implements OnDestroy {
     rect(ctx, 40, 70, W - 80, 44, '#f5f5f5');
     rect(ctx, 40, 110, W - 80, 4, medal);
     ctx.fillStyle = INK;
-    fitText(ctx, this.names[rank], W / 2, 90, W - 100, 30);
+    fitText(ctx, this.name(rank), W / 2, 90, W - 100, 30);
     TEAMS[rank].forEach((long, slot) =>
       drawWinner(
         ctx,
