@@ -13,11 +13,11 @@ import { PoolEntry } from '../../data/raffle.service';
 
 export type WorldMode = 'idle' | 'spinning' | 'revealed';
 
-const SHIRT = ['#4285F4', '#EA4335', '#FBBC05', '#34A853'];
-const SKIN = ['#F6D3B3', '#E8B48A', '#C98E62', '#9C6A44', '#70482C'];
-const HAIR = ['#1F1A17', '#3B2A20', '#5C3A21', '#8A5A2B', '#C9A227', '#B5462F'];
+export const SHIRT = ['#4285F4', '#EA4335', '#FBBC05', '#34A853'];
+export const SKIN = ['#F6D3B3', '#E8B48A', '#C98E62', '#9C6A44', '#70482C'];
+export const HAIR = ['#1F1A17', '#3B2A20', '#5C3A21', '#8A5A2B', '#C9A227', '#B5462F'];
 const PANTS = ['#27324F', '#3A3F4B', '#5A4636'];
-const INK = '#14182B';
+export const INK = '#14182B';
 const YELLOW = '#FBBC05';
 /** Dónde empieza el piso dentro del lienzo: arriba queda aire para cabezas, fotos y carteles. */
 const FLOOR_TOP = 0.34;
