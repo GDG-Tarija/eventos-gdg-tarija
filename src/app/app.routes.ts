@@ -43,5 +43,6 @@ export const routes: Routes = [
   },
   // Fondo de pantalla para proyectar en la hackathon (sin navbar). `?fin=18:00` activa la cuenta regresiva.
   { path: 'hackathon', title: 'Hackathon | GDG Tarija', loadComponent: () => import('./features/public/hackathon/hackathon-screen').then(m => m.HackathonScreen) },
+  { path: 'hackathon/podio', title: 'Podio | GDG Tarija', loadComponent: () => import('./features/public/hackathon/hackathon-podium').then(m => m.HackathonPodium) },
   { path: '**', redirectTo: '' },
 ];
