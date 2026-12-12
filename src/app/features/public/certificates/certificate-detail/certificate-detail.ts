@@ -182,7 +182,7 @@ import { getCertificateTemplate } from '../../../../core/config/certificate-temp
                   <!-- Nombre del Participante -->
                   <div class="py-[0.5cqw]">
                     <h2
-                      class="text-[4.5cqw] font-extrabold text-text-primary font-google tracking-tight m-0 px-[4cqw] border-b-2 border-google-blue/40 inline-block pb-[0.4cqw] leading-tight"
+                      class="text-[4.5cqw] font-extrabold text-text-primary font-google tracking-tight m-0 px-[4cqw] inline-block pb-[0.4cqw] leading-tight"
                     >
                       {{ certificate()!.userFirstName }} {{ certificate()!.userLastName }}
                     </h2>
