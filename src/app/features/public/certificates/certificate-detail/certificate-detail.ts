@@ -3,6 +3,7 @@ import {
   ElementRef,
   OnInit,
   ViewChild,
+  computed,
   inject,
   signal,
 } from '@angular/core';
@@ -16,6 +17,7 @@ import { filter, firstValueFrom } from 'rxjs';
 import { CertificatesService } from '../data/certificates.service';
 import { CertificateDetailData } from '../data/certificate.model';
 import { AuthService } from '../../../../core/auth/services/auth.service';
+import { getCertificateTemplate } from '../../../../core/config/certificate-templates';
 
 @Component({
   selector: 'app-certificate-detail',
@@ -146,7 +148,7 @@ import { AuthService } from '../../../../core/auth/services/auth.service';
             >
               <!-- Imagen de Plantilla Oficial -->
               <img
-                src="https://res.cloudinary.com/dopkch3x9/image/upload/v1782673061/Certificado_de_Participacion_1_rzodb0.png"
+                [src]="templateSrc()"
                 alt="Fondo Certificado GDG"
                 class="absolute inset-0 w-full h-full object-fill z-0 pointer-events-none"
                 crossorigin="anonymous"
@@ -245,6 +247,7 @@ export class CertificateDetail implements OnInit {
   readonly loading = signal(true);
   readonly downloadingPdf = signal(false);
   readonly certificate = signal<CertificateDetailData | null>(null);
+  readonly templateSrc = computed(() => getCertificateTemplate(this.certificate()?.eventSlug));
   readonly loadError = signal(false);
   readonly pdfError = signal(false);
   readonly copied = signal(false);
